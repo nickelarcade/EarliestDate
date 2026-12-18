@@ -42,7 +42,7 @@
                 if (button && this.results.contains(button)) this.saveTrack(button.value);
             });
             this.localListen(app.player, 'playbackState', state => {
-                if (state === 'trackChanged') this.sync();
+                if (['trackChanged', 'play', 'unpause', 'pause', 'stop'].includes(state)) this.sync();
             });
             this.localListen(window, 'panelstate', event => {
                 if (event.detail.panelID === 'earliestDatePanel' && !event.detail.state) this.clearTrack();
@@ -83,6 +83,13 @@
                 this.clearTrack();
                 return;
             }
+            // MediaMonkey can restore the last track while playback is stopped.
+            if (!app.player.isPlaying && !app.player.paused) {
+                this.clearTrack();
+                this.nextButton.disabled = actions.nextFile.disabled();
+                this.status.textContent = 'Play a track to look up its original year.';
+                return;
+            }
             const track = app.player.getCurrentTrack();
             if (!force && track && this.current(this.context)) return;
             this.clearTrack();
@@ -115,7 +122,10 @@
             try {
                 const rows = await earliestDateSearch.search(artist, title,
                     () => this.current(context) && this.lookupToken === lookupToken);
-                if (!this.current(context) || this.lookupToken !== lookupToken) return;
+                if (!this.current(context) || this.lookupToken !== lookupToken) {
+                    if (!this._cleanUpCalled && this.lookupToken === lookupToken) this.sync();
+                    return;
+                }
                 this.status.textContent = rows.length ? '' : 'No dated releases found among the returned recordings.';
                 for (const row of rows) {
                     const button = document.createElement('button');
@@ -131,6 +141,8 @@
                 if (this.current(context) && this.lookupToken === lookupToken) {
                     this.status.textContent = 'MusicBrainz lookup failed. ' + (error?.message || String(error));
                     this.showSearch('Retry search');
+                } else if (!this._cleanUpCalled && this.lookupToken === lookupToken) {
+                    this.sync();
                 }
             }
         }

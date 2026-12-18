@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.8
+
+- Wait for playback before searching a track restored at startup, and refresh the panel when a lookup becomes stale.
+
 ## 1.2.7
 
 - Restore the MM4 MusicBrainz search and release-date selection method, and display the matching album name.

@@ -43,7 +43,7 @@
                 }
                 if (!isCurrent()) throw new Error('Search cancelled');
                 const headers = newStringList();
-                headers.add('User-Agent: EarliestDate-MM2024/1.2.7 (nickelarcade; https://www.mediamonkey.com/forum/)');
+                headers.add('User-Agent: EarliestDate-MM2024/1.2.8 (nickelarcade; https://www.mediamonkey.com/forum/)');
                 headers.add('Accept: application/json');
                 const url = 'https://musicbrainz.org/ws/2/' + path + '?' + new URLSearchParams({ ...params, fmt: 'json' });
                 nextRequestAt = Date.now() + 1100;
