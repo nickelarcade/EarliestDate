@@ -6,6 +6,7 @@
     window.configInfo = {
         load(panel) {
             const options = Object.assign({}, defaults, app.getValue('earliestDate.settings', {}) || {});
+            panel.querySelectorAll('[data-field]').forEach(input => { input.checked = input.value === options.field; });
             panel.querySelectorAll('[data-option]').forEach(input => {
                 const value = options[input.dataset.option];
                 if (input.type === 'checkbox') input.checked = !!value;
@@ -17,7 +18,8 @@
             panel.querySelectorAll('[data-option]').forEach(input => {
                 options[input.dataset.option] = input.type === 'checkbox' ? input.checked : input.value;
             });
-            options.field = options.field === 'date' ? 'date' : 'origDate';
+            const field = panel.querySelector('[data-field]:checked');
+            options.field = field && field.value === 'date' ? 'date' : 'origDate';
             const count = Number(options.maxResults);
             const year = Number(options.placeholderYear);
             options.maxResults = Number.isInteger(count) ? Math.max(1, Math.min(50, count)) : 5;
