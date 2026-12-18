@@ -12,3 +12,5 @@ node --test EarliestDate-tests/*.test.js
 ```
 
 Review `EarliestDate-tests/PUBLICATION_REVIEW.md` before distributing the add-on publicly.
+
+The installable add-on package is [`EarliestDate.mmip`](EarliestDate.mmip). Download it and open it with MediaMonkey to install the add-on.
