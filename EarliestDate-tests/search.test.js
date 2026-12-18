@@ -22,25 +22,36 @@ function setup(reply) {
     return { api: context.window.earliestDateSearch, requests };
 }
 const json = value => Promise.resolve(JSON.stringify(value));
-const recording = (id, date, score = 100) => ({ id, title: 'Song', score, 'first-release-date': date, 'artist-credit': [{ name: 'Artist' }] });
+const recording = (id, date, score = 100) => ({ id, title: 'Song', score, 'first-release-date': '1900', releases: [{ date, title: 'Album ' + id }], 'artist-credit': [{ name: 'Credited', artist: {name: 'Artist'} }] });
 
-test('returns early indexed dates from a single recording search', async () => {
+test('uses the MM4 query and returns the earliest included release for each recording', async () => {
     const mock = setup(() => json({ recordings: [recording('late', '1994'), recording('early', '1985-07-08', 99)] }));
     const rows = await mock.api.search('Artist', 'Song', () => true);
     assert.deepEqual(Array.from(rows, row => row.year), ['1985', '1994']);
-    assert.match(rows[0].album, /not verified/);
+    assert.equal(rows[0].album, 'Album early');
+    assert.equal(rows[0].artist, 'Artist');
     assert.equal(mock.requests.length, 1);
     assert.equal(mock.requests[0].url.searchParams.get('limit'), '100');
+    assert.equal(mock.requests[0].url.searchParams.get('query'), '"Song" AND artistname:"Artist" AND status:"Official"');
     assert.equal(mock.requests[0].url.protocol, 'https:');
 });
 
-test('limits results to five highly relevant valid dates', async () => {
+test('sorts all returned recordings by their included release dates without a score cutoff', async () => {
     const mock = setup(() => json({ recordings: [
         ...Array.from({length: 7}, (_, i) => recording(String(i), String(1990 + i))),
-        recording('weak', '1960', 75), recording('invalid', '1900-02-29'), recording('missing', '')
+        recording('weak', '1960', 75), recording('invalid', '1869'), recording('missing', '')
     ] }));
     const rows = await mock.api.search('Artist', 'Song', () => true);
-    assert.deepEqual(Array.from(rows, row => row.year), ['1990','1991','1992','1993','1994']);
+    assert.deepEqual(Array.from(rows, row => row.year), ['1960','1990','1991','1992','1993']);
+});
+
+test('uses the earliest included release per recording and preserves MM4 date handling', async () => {
+    const first = recording('one', '1970');
+    first.releases.push({date:'1966-00-00',title:'Earlier'}, {date:'1966-00-00',title:'Tie'}, {date:'2030',title:'Outside MM4 range'});
+    const mock = setup(() => json({recordings:[first]}));
+    const rows = await mock.api.search('Artist','Song',() => true);
+    assert.equal(rows[0].year, '1966');
+    assert.equal(rows[0].album, 'Tie');
 });
 
 test('cancels stale searches and normalizes the first artist', async () => {

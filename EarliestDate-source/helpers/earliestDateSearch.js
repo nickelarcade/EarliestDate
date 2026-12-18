@@ -5,7 +5,7 @@
     let queue = Promise.resolve();
 
     function quoteTerm(value) {
-        return '"' + value.replace(/([+\-!(){}\[\]^"~*?:\\/&|])/g, '\\$1') + '"';
+        return '"' + value + '"';
     }
 
     function firstArtist(value) {
@@ -14,16 +14,11 @@
     }
 
     function dateOrder(value) {
-        const match = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(value || '');
-        if (!match || match[1] === '0000') return null;
-        if (match[3]) {
-            const day = Number(match[3]);
-            const month = Number(match[2]);
-            const year = Number(match[1]);
-            const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-            if (day > maxDay) return null;
-        }
-        return match[1] + (match[2] || '99') + (match[3] || '99');
+        // Match the MM4 script's accepted year range and partial-date ordering.
+        const match = /^((?:18[789]|19\d|20[012])\d)(?:-(0\d|1[012])(?:-(0\d|[12]\d|3[01]))?)?$/.exec(value || '');
+        if (!match) return null;
+        return match[1] + (!match[2] || match[2] === '00' ? '99' : match[2]) +
+            (!match[3] || match[3] === '00' ? '99' : match[3]);
     }
 
     function httpStatus(value) {
@@ -48,7 +43,7 @@
                 }
                 if (!isCurrent()) throw new Error('Search cancelled');
                 const headers = newStringList();
-                headers.add('User-Agent: EarliestDate-MM2024/1.2.6 (nickelarcade; https://www.mediamonkey.com/forum/)');
+                headers.add('User-Agent: EarliestDate-MM2024/1.2.7 (nickelarcade; https://www.mediamonkey.com/forum/)');
                 headers.add('Accept: application/json');
                 const url = 'https://musicbrainz.org/ws/2/' + path + '?' + new URLSearchParams({ ...params, fmt: 'json' });
                 nextRequestAt = Date.now() + 1100;
@@ -85,24 +80,24 @@
     }
 
     async function search(artist, title, isCurrent) {
-        const query = 'recording:' + quoteTerm(title) + ' AND artistname:' + quoteTerm(artist) + ' AND status:official';
+        const query = quoteTerm(title) + ' AND artistname:' + quoteTerm(artist) + ' AND status:' + quoteTerm('Official');
         const data = await request('recording/', { query, limit: '100' }, isCurrent);
         if (!Array.isArray(data.recordings)) throw new Error('Invalid recording search response');
         if (!isCurrent()) throw new Error('Search cancelled');
-        // Similar recordings often have tied relevance scores; prefer early dates.
-        const scores = data.recordings.map(recording => Number(recording.score)).filter(Number.isFinite);
-        const bestScore = scores.length ? Math.max(...scores) : null;
-        return data.recordings
-            .filter(recording => bestScore === null || Number(recording.score) >= bestScore - 1)
-            .map((recording, index) => ({ recording, index, date: dateOrder(recording['first-release-date']) }))
-            .filter(item => item.date && item.recording.title)
-            .sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index)
-            .slice(0, 5).map(({ recording, date }) => ({
-                order: date, year: date.slice(0, 4), album: 'MusicBrainz first-release date; release status not verified',
-                artist: (recording['artist-credit'] || []).map(credit =>
-                    (credit.name || credit.artist?.name || '') + (credit.joinphrase || '')).join(''),
-                title: recording.title, version: recording.disambiguation || ''
-            }));
+        const rows = [];
+        for (const recording of data.recordings.slice(0, 100)) {
+            if (!recording.title) continue;
+            let earliest = null;
+            for (const release of recording.releases || []) {
+                const order = dateOrder(release.date);
+                if (order && (!earliest || order <= earliest.order))
+                    earliest = { order, year: order.slice(0, 4), album: release.title || 'Unknown' };
+            }
+            if (!earliest) continue;
+            const credit = (recording['artist-credit'] || []).find(item => item && typeof item === 'object');
+            rows.push({ ...earliest, artist: credit?.artist?.name || credit?.name || '', title: recording.title });
+        }
+        return rows.sort((a, b) => a.order.localeCompare(b.order)).slice(0, 5);
     }
 
     window.earliestDateSearch = { firstArtist, search };

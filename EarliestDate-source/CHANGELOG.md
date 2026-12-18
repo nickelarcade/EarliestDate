@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7
+
+- Restore the MM4 MusicBrainz search and release-date selection method, and display the matching album name.
+
 ## 1.2.6
 
 - Use smaller text for search results and hide the status line when results are shown.

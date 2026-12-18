@@ -116,14 +116,13 @@
                 const rows = await earliestDateSearch.search(artist, title,
                     () => this.current(context) && this.lookupToken === lookupToken);
                 if (!this.current(context) || this.lookupToken !== lookupToken) return;
-                this.status.textContent = rows.length ? '' : 'No indexed first-release dates found among the selected recordings.';
+                this.status.textContent = rows.length ? '' : 'No dated releases found among the returned recordings.';
                 for (const row of rows) {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.style.fontSize = '85%';
                     button.value = row.year;
-                    const version = row.version ? ' (' + row.version + ')' : '';
-                    button.textContent = row.year + ' · ' + row.artist + ' — ' + row.title + version;
+                    button.textContent = row.year + ' · ' + row.artist + ' — ' + row.album + ' — ' + row.title;
                     button.title = row.album;
                     this.results.appendChild(button);
                 }
