@@ -7,11 +7,12 @@
             super.initialize(element, params);
             element.classList.add('initialSize');
             element.innerHTML = `
+                <style>.earliestDateStatus:empty { display: none; }</style>
                 <div class="flex column stretchHeight listview">
                     <div class="lvHeader"><div class="lvHeaderSingleItem">Earliest Date</div></div>
                     <div class="fill scrollable padding">
                         <strong data-role="track"></strong>
-                        <p data-role="status" role="status"></p>
+                        <p data-role="status" class="earliestDateStatus" role="status"></p>
                         <div data-role="results" class="flex column"></div>
                         <p><label><input type="checkbox" data-role="copy-date" disabled>
                             Copy the value from Date to Original Date instead</label></p>
@@ -115,10 +116,11 @@
                 const rows = await earliestDateSearch.search(artist, title,
                     () => this.current(context) && this.lookupToken === lookupToken);
                 if (!this.current(context) || this.lookupToken !== lookupToken) return;
-                this.status.textContent = rows.length ? 'MusicBrainz first-release dates; release status not verified. Check the version and date.' : 'No indexed first-release dates found among the selected recordings.';
+                this.status.textContent = rows.length ? '' : 'No indexed first-release dates found among the selected recordings.';
                 for (const row of rows) {
                     const button = document.createElement('button');
                     button.type = 'button';
+                    button.style.fontSize = '85%';
                     button.value = row.year;
                     const version = row.version ? ' (' + row.version + ')' : '';
                     button.textContent = row.year + ' · ' + row.artist + ' — ' + row.title + version;

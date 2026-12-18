@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6
+
+- Use smaller text for search results and hide the status line when results are shown.
+
 ## 1.2.5
 
 - Show indexed MusicBrainz first-release dates from a single search, without checking each release's status.
