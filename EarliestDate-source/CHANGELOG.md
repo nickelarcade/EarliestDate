@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.5
+
+- Show indexed MusicBrainz first-release dates from a single search, without checking each release's status.
+
+## 1.2.4
+
+- Consider more relevant MusicBrainz recordings and prioritize earlier known releases when selecting candidates.
+
+## 1.2.3
+
+- Use MediaMonkey's window-aware timers for MusicBrainz request delays and timeouts.
+
 ## 1.2.2
 
 - Handle MediaMonkey network errors without displaying invalid HTTP codes, and retry temporary failures when no status is available.

@@ -113,14 +113,9 @@
             const lookupToken = this.lookupToken;
             try {
                 const rows = await earliestDateSearch.search(artist, title,
-                    () => this.current(context) && this.lookupToken === lookupToken,
-                    (index, total) => {
-                        if (this.current(context) && this.lookupToken === lookupToken) {
-                            this.status.textContent = 'Checking recording ' + index + ' of ' + total + '…';
-                        }
-                    });
+                    () => this.current(context) && this.lookupToken === lookupToken);
                 if (!this.current(context) || this.lookupToken !== lookupToken) return;
-                this.status.textContent = rows.length ? 'Earliest official releases among the five most relevant recordings. Choose a year.' : 'No dated official releases found among the five most relevant recordings.';
+                this.status.textContent = rows.length ? 'MusicBrainz first-release dates; release status not verified. Check the version and date.' : 'No indexed first-release dates found among the selected recordings.';
                 for (const row of rows) {
                     const button = document.createElement('button');
                     button.type = 'button';

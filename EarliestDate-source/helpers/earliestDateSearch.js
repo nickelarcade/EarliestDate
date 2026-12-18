@@ -44,17 +44,17 @@
         const run = async () => {
             for (let attempt = 0; attempt < 3; attempt++) {
                 while (isCurrent() && Date.now() < nextRequestAt) {
-                    await new Promise(resolve => setTimeout(resolve, Math.min(200, nextRequestAt - Date.now())));
+                    await new Promise(resolve => requestTimeout(resolve, Math.min(200, nextRequestAt - Date.now())));
                 }
                 if (!isCurrent()) throw new Error('Search cancelled');
                 const headers = newStringList();
-                headers.add('User-Agent: EarliestDate-MM2024/1.2.2 (nickelarcade; https://www.mediamonkey.com/forum/)');
+                headers.add('User-Agent: EarliestDate-MM2024/1.2.5 (nickelarcade; https://www.mediamonkey.com/forum/)');
                 headers.add('Accept: application/json');
                 const url = 'https://musicbrainz.org/ws/2/' + path + '?' + new URLSearchParams({ ...params, fmt: 'json' });
                 nextRequestAt = Date.now() + 1100;
                 try {
                     const content = await new Promise((resolve, reject) => {
-                        const timer = setTimeout(() => reject(new Error('MusicBrainz request timed out')), 30000);
+                        const timer = requestTimeout(() => reject(new Error('MusicBrainz request timed out')), 30000);
                         app.utils.web.getURLContentAsync(url, { headers, cacheTimeout: 0 }).then(
                             value => { clearTimeout(timer); resolve(value); },
                             (reason, response) => {
@@ -84,42 +84,25 @@
         return pending;
     }
 
-    async function search(artist, title, isCurrent, progress = () => {}) {
+    async function search(artist, title, isCurrent) {
         const query = 'recording:' + quoteTerm(title) + ' AND artistname:' + quoteTerm(artist) + ' AND status:official';
-        const data = await request('recording/', { query, limit: '5' }, isCurrent);
+        const data = await request('recording/', { query, limit: '100' }, isCurrent);
         if (!Array.isArray(data.recordings)) throw new Error('Invalid recording search response');
-        const recordings = data.recordings.slice(0, 5);
-        const rows = [];
-        for (let index = 0; index < recordings.length; index++) {
-            const recording = recordings[index];
-            if (!recording.id || !recording.title) throw new Error('Invalid recording in search response');
-            progress(index + 1, recordings.length);
-            let offset = 0;
-            let earliest = null;
-            let count;
-            do {
-                const page = await request('release/', { recording: recording.id, status: 'official', limit: '100', offset: String(offset) }, isCurrent);
-                if (!Array.isArray(page.releases) || !Number.isInteger(page['release-count']) || page['release-count'] < 0) {
-                    throw new Error('Invalid release list from MusicBrainz');
-                }
-                count = page['release-count'];
-                if (!page.releases.length && offset < count) throw new Error('Incomplete release list from MusicBrainz');
-                for (const release of page.releases) {
-                    if (release.status !== 'Official') continue;
-                    const order = dateOrder(release.date);
-                    if (order && (!earliest || order < earliest.order)) {
-                        earliest = { order, year: order.slice(0, 4), album: release.title || '' };
-                    }
-                }
-                offset += page.releases.length;
-            } while (offset < count);
-            if (!earliest) continue;
-            const creditedArtist = (recording['artist-credit'] || []).map(credit =>
-                (credit.name || credit.artist?.name || '') + (credit.joinphrase || '')
-            ).join('');
-            rows.push({ ...earliest, artist: creditedArtist, title: recording.title, version: recording.disambiguation || '' });
-        }
-        return rows.sort((a, b) => a.order.localeCompare(b.order));
+        if (!isCurrent()) throw new Error('Search cancelled');
+        // Similar recordings often have tied relevance scores; prefer early dates.
+        const scores = data.recordings.map(recording => Number(recording.score)).filter(Number.isFinite);
+        const bestScore = scores.length ? Math.max(...scores) : null;
+        return data.recordings
+            .filter(recording => bestScore === null || Number(recording.score) >= bestScore - 1)
+            .map((recording, index) => ({ recording, index, date: dateOrder(recording['first-release-date']) }))
+            .filter(item => item.date && item.recording.title)
+            .sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index)
+            .slice(0, 5).map(({ recording, date }) => ({
+                order: date, year: date.slice(0, 4), album: 'MusicBrainz first-release date; release status not verified',
+                artist: (recording['artist-credit'] || []).map(credit =>
+                    (credit.name || credit.artist?.name || '') + (credit.joinphrase || '')).join(''),
+                title: recording.title, version: recording.disambiguation || ''
+            }));
     }
 
     window.earliestDateSearch = { firstArtist, search };
