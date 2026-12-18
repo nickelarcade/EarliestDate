@@ -6,13 +6,13 @@ Earliest Date helps you fill in original release dates while listening to your m
 
 Play a song with an empty Original Date, and the Earliest Date panel searches MusicBrainz. Review the results and click the matching date to save it. If Original Date already has a value, click **Search anyway** to look it up.
 
-*Screenshot placeholder: Earliest Date search results panel*
+![Earliest Date search results panel](search-panel.jpg)
 
 ## Copy Date to Original Date
 
 Select one or more tracks, right-click, and choose **Edit Tags → Copy Date to Original Date when empty**. Each track's Date is copied to Original Date only if Original Date is empty.
 
-*Screenshot placeholder: track context menu with Edit Tags expanded*
+![Copy Date to Original Date context menu](copy-menu.jpg)
 
 ## Install
 
