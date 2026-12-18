@@ -29,6 +29,7 @@ test('uses the MM4 query and returns the earliest included release for each reco
     const rows = await mock.api.search('Artist', 'Song', () => true);
     assert.deepEqual(Array.from(rows, row => row.year), ['1985', '1994']);
     assert.equal(rows[0].album, 'Album early');
+    assert.equal(rows[0].date, '1985-07-08');
     assert.equal(rows[0].artist, 'Artist');
     assert.equal(mock.requests.length, 1);
     assert.equal(mock.requests[0].url.searchParams.get('limit'), '100');
@@ -51,6 +52,7 @@ test('uses the earliest included release per recording and preserves MM4 date ha
     const mock = setup(() => json({recordings:[first]}));
     const rows = await mock.api.search('Artist','Song',() => true);
     assert.equal(rows[0].year, '1966');
+    assert.equal(rows[0].date, '1966');
     assert.equal(rows[0].album, 'Tie');
 });
 

@@ -43,7 +43,7 @@
                 }
                 if (!isCurrent()) throw new Error('Search cancelled');
                 const headers = newStringList();
-                headers.add('User-Agent: EarliestDate-MM2024/1.2.8 (nickelarcade; https://www.mediamonkey.com/forum/)');
+                headers.add('User-Agent: EarliestDate-MM2024/0.1.0 (nickelarcade; https://www.mediamonkey.com/forum/)');
                 headers.add('Accept: application/json');
                 const url = 'https://musicbrainz.org/ws/2/' + path + '?' + new URLSearchParams({ ...params, fmt: 'json' });
                 nextRequestAt = Date.now() + 1100;
@@ -79,7 +79,7 @@
         return pending;
     }
 
-    async function search(artist, title, isCurrent) {
+    async function search(artist, title, isCurrent, maxResults = 5) {
         const query = quoteTerm(title) + ' AND artistname:' + quoteTerm(artist) + ' AND status:' + quoteTerm('Official');
         const data = await request('recording/', { query, limit: '100' }, isCurrent);
         if (!Array.isArray(data.recordings)) throw new Error('Invalid recording search response');
@@ -91,13 +91,13 @@
             for (const release of recording.releases || []) {
                 const order = dateOrder(release.date);
                 if (order && (!earliest || order <= earliest.order))
-                    earliest = { order, year: order.slice(0, 4), album: release.title || 'Unknown' };
+                    earliest = { order, year: order.slice(0, 4), date: order.slice(0, 4) + (order.slice(4, 6) === '99' ? '' : '-' + order.slice(4, 6)) + (order.slice(6, 8) === '99' || order.slice(4, 6) === '99' ? '' : '-' + order.slice(6, 8)), album: release.title || 'Unknown' };
             }
             if (!earliest) continue;
             const credit = (recording['artist-credit'] || []).find(item => item && typeof item === 'object');
             rows.push({ ...earliest, artist: credit?.artist?.name || credit?.name || '', title: recording.title });
         }
-        return rows.sort((a, b) => a.order.localeCompare(b.order)).slice(0, 5);
+        return rows.sort((a, b) => a.order.localeCompare(b.order)).slice(0, Math.min(50, Math.max(1, Number(maxResults) || 5)));
     }
 
     window.earliestDateSearch = { firstArtist, search };

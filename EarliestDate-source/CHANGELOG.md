@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0 (development)
+
+- Add configurable date field, automatic updates, earlier-date protection, date precision, result display, bracket removal, and no-result placeholder options.
+
 ## 1.2.8
 
 - Wait for playback before searching a track restored at startup, and refresh the panel when a lookup becomes stale.

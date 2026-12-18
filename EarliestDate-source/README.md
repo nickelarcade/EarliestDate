@@ -6,4 +6,10 @@ The panel follows the MediaMonkey 4 script's MusicBrainz search method: it searc
 
 The addon sends the playing track's title and first artist to MusicBrainz when it searches. Network failures and incomplete results can be retried. MediaMonkey controls whether metadata changes are also written to file tags. A successful addon message confirms the library update, not that every file tag was written: for example, a locked file can retain its previous tag even if MediaMonkey reports no error. Check file tags when needed and use MediaMonkey's tag synchronization tools to reconcile differences. If an update reports an error, some tracks or file tags may already have changed; inspect them before retrying.
 
+## Settings
+
+Open the add-on's configuration from Tools > Addons. Choose Date or Original Date, whether to apply the earliest result automatically, and whether a found date must be earlier than an existing date. Earlier-only protection is also applied to each track when updating an album. Search results can show and save the available month and day, display 1–50 results, and show or hide artist, album and track names. Bracketed search text can optionally be removed.
+
+By default, automatic updates are off and a search starts automatically only when the chosen date field is empty. You can search anyway or change that setting. An optional placeholder year can be chosen when a successful search returns no dated results; it is applied automatically only if automatic updates are also enabled. A network error never applies the placeholder. The separate Copy Date to Original Date action always targets Original Date.
+
 See CHANGELOG.md for history and credits.
