@@ -10,6 +10,12 @@ The addon sends the playing track's title and first artist to MusicBrainz when i
 
 Open the add-on's configuration from Tools > Addons. Choose Date or Original Date, whether to apply the earliest result automatically, and whether a found date must be earlier than an existing date. Earlier-only protection is also applied to each track when updating an album. Search results can show and save the available month and day, display 1–50 results, and show or hide artist, album and track names. Bracketed search text can optionally be removed.
 
+**Enable MusicBrainz Search for Earliest Date** is on by default. Turn it off to hide the search panel and stop searches; the separate copy action remains available for one or more selected tracks whose Original Date is empty.
+
+The default search follows the original MM4 approach described above. Optional enhanced search makes up to two additional requests for earlier recordings when the initial search finds dated results. It may find earlier candidates, but cannot guarantee the earliest release. Optional recording-ID search uses an unambiguous MusicBrainz recording ID from the track's extended tags when available, and otherwise uses the artist and title. An ID narrows the search to that recording and might exclude a different recording of the same song.
+
+Successful search responses are cached in memory for ten minutes, up to 100 requests. Temporary network failures and timeouts are retried with progress messages; an unsuccessful search does not apply the no-result placeholder.
+
 By default, automatic updates are off and a search starts automatically only when the chosen date field is empty. You can search anyway or change that setting. An optional placeholder year can be chosen when a successful search returns no dated results; it is applied automatically only if automatic updates are also enabled. A network error never applies the placeholder. The separate Copy Date to Original Date action always targets Original Date.
 
 See CHANGELOG.md for history and credits.

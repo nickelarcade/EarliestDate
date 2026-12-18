@@ -69,3 +69,10 @@ test('the selected date field controls the search-only-if-empty option',async()=
     await s.p.sync();assert.equal(calls,0);assert.match(s.p.status.textContent,/Date is/);
     await s.p.sync(true);assert.equal(calls,1);
 });
+
+test('disabling MusicBrainz prevents automatic and forced searches',async()=>{
+    let calls=0;
+    const s=setup({enableSearch:false},async()=>{calls++;return rows;});
+    await s.p.sync();await s.p.sync(true);
+    assert.equal(calls,0);assert.equal(s.p.results.children.length,0);
+});

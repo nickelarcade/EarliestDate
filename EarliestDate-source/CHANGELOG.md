@@ -2,6 +2,8 @@
 
 ## 0.1.0 (development)
 
+- Add a switch to disable MusicBrainz search and hide its panel while retaining the selected-track copy action.
+- Add retry feedback, a short-lived search cache, and optional broader and recording-ID searches.
 - Add configurable date field, automatic updates, earlier-date protection, date precision, result display, bracket removal, and no-result placeholder options.
 - Use radio buttons for the date field so the choices remain readable in dark skins.
 

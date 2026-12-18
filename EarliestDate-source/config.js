@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-    const defaults = {field:'origDate', autoUpdate:false, onlyEarlier:false, includeMonthDay:true,
+    const defaults = {enableSearch:true, enhancedSearch:false, useRecordingId:false, field:'origDate', autoUpdate:false, onlyEarlier:false, includeMonthDay:true,
         searchOnlyEmpty:true, usePlaceholder:false, placeholderYear:9999, removeBrackets:false,
         maxResults:5, showArtist:true, showAlbum:true, showTitle:true};
     window.configInfo = {

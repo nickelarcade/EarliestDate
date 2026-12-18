@@ -50,13 +50,12 @@
             // Also catches the containing sidebar being hidden or the panel being redocked.
             this.observer = new IntersectionObserver(() => this.sync());
             this.observer.observe(element);
-            this.settingsRefresh = () => { this.clearTrack(); this.sync(); };
-            window.earliestDateRefreshSettings = this.settingsRefresh;
+            window.earliestDatePanelInstance = this;
             this.sync();
         }
 
         getOptions() {
-            const defaults = {field:'origDate', autoUpdate:false, onlyEarlier:false, includeMonthDay:true,
+            const defaults = {enableSearch:true, enhancedSearch:false, useRecordingId:false, field:'origDate', autoUpdate:false, onlyEarlier:false, includeMonthDay:true,
                 searchOnlyEmpty:true, usePlaceholder:false, placeholderYear:9999, removeBrackets:false,
                 maxResults:5, showArtist:true, showAlbum:true, showTitle:true};
             return Object.assign(defaults, typeof app.getValue === 'function' ? app.getValue('earliestDate.settings', {}) || {} : {});
@@ -88,6 +87,12 @@
         }
 
         async sync(force = false) {
+            if (!this.getOptions().enableSearch) {
+                this.clearTrack();
+                if (this.visibleNow() && typeof window.earliestDateSetSearchVisibility === 'function')
+                    requestTimeout(() => window.earliestDateSetSearchVisibility(false), 0);
+                return;
+            }
             if (!this.visibleNow()) {
                 this.clearTrack();
                 return;
@@ -119,7 +124,7 @@
             const clean = value => options.removeBrackets ? value.replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim() : value;
             const artist = clean(earliestDateSearch.firstArtist(track.artist));
             const title = clean((track.title || '').trim());
-            if (!artist || !title) {
+            if ((!artist || !title) && !options.useRecordingId) {
                 this.status.textContent = 'The track needs both an artist and a title.';
                 return;
             }
@@ -133,8 +138,16 @@
             this.status.textContent = 'Searching MusicBrainz…';
             const lookupToken = this.lookupToken;
             try {
+                const current = () => this.current(context) && this.lookupToken === lookupToken && this.getOptions().enableSearch;
+                const recordingId = options.useRecordingId ? await earliestDateSearch.recordingIdForTrack(track) : '';
+                if (!current()) return;
+                if (!recordingId && (!artist || !title)) {
+                    this.status.textContent = 'The track needs a MusicBrainz recording ID or both an artist and a title.';
+                    return;
+                }
                 const rows = await earliestDateSearch.search(artist, title,
-                    () => this.current(context) && this.lookupToken === lookupToken, options.maxResults);
+                    current, options.maxResults, {recordingId, enhanced:options.enhancedSearch,
+                        onProgress: message => { if (current()) this.status.textContent = message; }});
                 if (!this.current(context) || this.lookupToken !== lookupToken) {
                     if (!this._cleanUpCalled && this.lookupToken === lookupToken) this.sync();
                     return;
@@ -289,7 +302,7 @@
         }
 
         cleanUp() {
-            if (window.earliestDateRefreshSettings === this.settingsRefresh) delete window.earliestDateRefreshSettings;
+            if (window.earliestDatePanelInstance === this) delete window.earliestDatePanelInstance;
             this.context = null;
             this.selection = null;
             this.observer.disconnect();
