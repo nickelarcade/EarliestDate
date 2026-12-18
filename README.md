@@ -14,3 +14,5 @@ node --test EarliestDate-tests/*.test.js
 Review `EarliestDate-tests/PUBLICATION_REVIEW.md` before distributing the add-on publicly.
 
 The installable add-on package is [`EarliestDate.mmip`](EarliestDate.mmip). Download it and open it with MediaMonkey to install the add-on.
+
+The project's original contributions are offered under the [MIT License](LICENSE). The addon is based on an earlier MediaMonkey 4 script; its licensing and any permissions required for adapted material remain unconfirmed. See the publication review for details.

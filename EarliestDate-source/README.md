@@ -19,3 +19,5 @@ Successful search responses are cached in memory for ten minutes, up to 100 requ
 By default, automatic updates are off and a search starts automatically only when the chosen date field is empty. You can search anyway or change that setting. An optional placeholder year can be chosen when a successful search returns no dated results; it is applied automatically only if automatic updates are also enabled. A network error never applies the placeholder. The separate Copy Date to Original Date action always targets Original Date.
 
 See CHANGELOG.md for history and credits.
+
+The project's original contributions are offered under the MIT License in LICENSE. The licensing of the earlier MediaMonkey 4 script and any permissions required for adapted material remain unconfirmed.
