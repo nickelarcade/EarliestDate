@@ -1,0 +1,9 @@
+{
+    "title": "Earliest Date",
+    "id": "earliestDate",
+    "description": "Choose an original release year from MusicBrainz for the playing track and optionally apply it to its album.",
+    "version": "1.2.2",
+    "minAppVersion": "2024.2.2",
+    "author": "nickelarcade",
+    "type": "general"
+}

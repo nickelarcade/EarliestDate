@@ -1,0 +1,250 @@
+(() => {
+    'use strict';
+    requirejs('helpers/earliestDateSearch');
+
+    class EarliestDatePanel extends Control {
+        initialize(element, params) {
+            super.initialize(element, params);
+            element.classList.add('initialSize');
+            element.innerHTML = `
+                <div class="flex column stretchHeight listview">
+                    <div class="lvHeader"><div class="lvHeaderSingleItem">Earliest Date</div></div>
+                    <div class="fill scrollable padding">
+                        <strong data-role="track"></strong>
+                        <p data-role="status" role="status"></p>
+                        <div data-role="results" class="flex column"></div>
+                        <p><label><input type="checkbox" data-role="copy-date" disabled>
+                            Copy the value from Date to Original Date instead</label></p>
+                        <p><label><input type="checkbox" data-role="album" disabled>
+                            Apply this date to every track on the album</label></p>
+                        <button type="button" data-role="search" hidden>Search anyway</button>
+                        <button type="button" data-role="next">Play Next</button>
+                    </div>
+                </div>`;
+            this.caption = element.querySelector('[data-role=track]');
+            this.status = element.querySelector('[data-role=status]');
+            this.results = element.querySelector('[data-role=results]');
+            this.copyBox = element.querySelector('[data-role=copy-date]');
+            this.albumBox = element.querySelector('[data-role=album]');
+            this.searchButton = element.querySelector('[data-role=search]');
+            this.nextButton = element.querySelector('[data-role=next]');
+            this.localListen(this.searchButton, 'click', () => this.sync(true));
+            this.localListen(this.nextButton, 'click', () => actions.nextFile.execute());
+            this.localListen(this.albumBox, 'change', () => {
+                if (this.albumBox.checked) this.applyAlbum();
+            });
+            this.localListen(this.copyBox, 'change', () => {
+                if (this.copyBox.checked) this.saveTrack(null, true);
+            });
+            this.localListen(this.results, 'click', event => {
+                const button = event.target.closest('button');
+                if (button && this.results.contains(button)) this.saveTrack(button.value);
+            });
+            this.localListen(app.player, 'playbackState', state => {
+                if (state === 'trackChanged') this.sync();
+            });
+            this.localListen(window, 'panelstate', event => {
+                if (event.detail.panelID === 'earliestDatePanel' && !event.detail.state) this.clearTrack();
+            });
+            // Also catches the containing sidebar being hidden or the panel being redocked.
+            this.observer = new IntersectionObserver(() => this.sync());
+            this.observer.observe(element);
+            this.sync();
+        }
+
+        visibleNow() {
+            return !this._cleanUpCalled && this.container.isConnected &&
+                isVisible(this.container) && this.container.getClientRects().length > 0;
+        }
+
+        clearTrack() {
+            this.lookupToken = (this.lookupToken || 0) + 1;
+            this.context = null;
+            this.selection = null;
+            this.results.replaceChildren();
+            this.caption.textContent = '';
+            this.status.textContent = '';
+            this.searchButton.hidden = true;
+            this.albumBox.checked = false;
+            this.albumBox.disabled = true;
+            this.copyBox.checked = false;
+            this.copyBox.disabled = true;
+        }
+
+        current(context) {
+            if (!context || context !== this.context || !this.visibleNow()) return false;
+            const track = app.player.getCurrentTrack();
+            return !!track && track.id === context.id && track.path === context.path;
+        }
+
+        async sync(force = false) {
+            if (!this.visibleNow()) {
+                this.clearTrack();
+                return;
+            }
+            const track = app.player.getCurrentTrack();
+            if (!force && track && this.current(this.context)) return;
+            this.clearTrack();
+            this.nextButton.disabled = actions.nextFile.disabled();
+            if (!track) {
+                this.status.textContent = 'Play a track to look up its original year.';
+                return;
+            }
+            const context = { id: track.id, path: track.path, albumId: track.idalbum };
+            this.context = context;
+            this.caption.textContent = [track.artist, track.title].filter(Boolean).join(' — ');
+            this.updateButtons();
+            if (!['music', 'classical'].includes(track.trackTypeStringId)) {
+                this.status.textContent = 'Lookup is available for Music and Classical Music.';
+                return;
+            }
+            const artist = earliestDateSearch.firstArtist(track.artist);
+            const title = (track.title || '').trim();
+            if (!artist || !title) {
+                this.status.textContent = 'The track needs both an artist and a title.';
+                return;
+            }
+            if (!force && track.origDate > 0) {
+                this.status.textContent = 'Original Date is ' + app.utils.myEncodeDate(track.origDate) + '.';
+                this.showSearch('Search anyway');
+                return;
+            }
+            this.status.textContent = 'Searching MusicBrainz…';
+            const lookupToken = this.lookupToken;
+            try {
+                const rows = await earliestDateSearch.search(artist, title,
+                    () => this.current(context) && this.lookupToken === lookupToken,
+                    (index, total) => {
+                        if (this.current(context) && this.lookupToken === lookupToken) {
+                            this.status.textContent = 'Checking recording ' + index + ' of ' + total + '…';
+                        }
+                    });
+                if (!this.current(context) || this.lookupToken !== lookupToken) return;
+                this.status.textContent = rows.length ? 'Earliest official releases among the five most relevant recordings. Choose a year.' : 'No dated official releases found among the five most relevant recordings.';
+                for (const row of rows) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.value = row.year;
+                    const version = row.version ? ' (' + row.version + ')' : '';
+                    button.textContent = row.year + ' · ' + row.artist + ' — ' + row.title + version;
+                    button.title = row.album;
+                    this.results.appendChild(button);
+                }
+                this.updateButtons();
+            } catch (error) {
+                if (this.current(context) && this.lookupToken === lookupToken) {
+                    this.status.textContent = 'MusicBrainz lookup failed. ' + (error?.message || String(error));
+                    this.showSearch('Retry search');
+                }
+            }
+        }
+
+        showSearch(label) {
+            this.searchButton.textContent = label;
+            this.searchButton.hidden = false;
+        }
+
+        updateButtons() {
+            const disabled = this.saving || window.earliestDateWriting || !uitools.getCanEdit();
+            for (const button of this.results.children) button.disabled = !!disabled;
+            this.albumBox.disabled = !!disabled || !this.selection;
+            const track = app.player.getCurrentTrack();
+            this.copyBox.disabled = !!disabled || !this.current(this.context) || !(track.date > 0);
+        }
+
+        async saveTrack(year, copyDate = false) {
+            const context = this.context;
+            if (this.saving || window.earliestDateWriting || !this.current(context) || !uitools.getCanEdit()) return;
+            const track = app.player.getCurrentTrack();
+            const date = copyDate ? track.date : app.utils.myDecodeDate(year);
+            if (!(date > 0)) {
+                this.copyBox.checked = false;
+                return;
+            }
+            const dateLabel = app.utils.myEncodeDate(date);
+            if (copyDate) {
+                this.lookupToken++;
+                this.results.replaceChildren();
+            }
+            this.saving = true;
+            window.earliestDateWriting = true;
+            this.selection = null;
+            this.updateButtons();
+            try {
+                track.origDate = date;
+                await track.commitAsync();
+                if (!this.current(context)) return;
+                this.status.textContent = 'Updated Original Date to ' + dateLabel + ' in the library for this track. File tags are managed by MediaMonkey.';
+                if (context.albumId > 0 && track.idalbum === context.albumId) {
+                    this.selection = { context, dateLabel, date };
+                }
+            } catch (error) {
+                try { uitools.refreshView(); } catch (refreshError) {}
+                if (this.current(context)) this.status.textContent = 'Update did not finish. Check the track and its file tag before retrying.';
+            } finally {
+                this.saving = false;
+                window.earliestDateWriting = false;
+                if (!this._cleanUpCalled) {
+                    this.copyBox.checked = false;
+                    this.updateButtons();
+                }
+            }
+        }
+
+        async applyAlbum() {
+            const selected = this.selection;
+            if (!selected || this.saving || window.earliestDateWriting || !this.current(selected.context) || !uitools.getCanEdit()) {
+                this.albumBox.checked = false;
+                return;
+            }
+            const { context, dateLabel, date } = selected;
+            this.saving = true;
+            window.earliestDateWriting = true;
+            this.updateButtons();
+            try {
+                const album = await app.getObject('album', { id: context.albumId });
+                if (!album) throw new Error('Album unavailable');
+                const list = await album.getTracklist().whenLoaded();
+                if (!this.current(context)) return;
+                if (!list.count || app.player.getCurrentTrack().idalbum !== context.albumId) {
+                    this.selection = null;
+                    this.status.textContent = 'Album membership has changed. Select a year again.';
+                    return;
+                }
+                const name = album.title;
+                const count = list.count;
+                list.forEach(track => { track.origDate = date; });
+                await list.commitAsync();
+                let refreshFailed = false;
+                try {
+                    uitools.refreshView();
+                } catch (error) {
+                    refreshFailed = true;
+                }
+                if (!this.current(context)) return;
+                this.selection = null;
+                this.status.textContent = 'Updated Original Date to ' + dateLabel + ' in the library for ' + count +
+                    (count === 1 ? ' track' : ' tracks') + ' on ' + name + '. File tags are managed by MediaMonkey.' +
+                    (refreshFailed ? ' Refresh the view to see the changes.' : '');
+            } catch (error) {
+                try { uitools.refreshView(); } catch (refreshError) {}
+                if (this.current(context)) this.status.textContent = 'Album update did not finish. Some tracks may have changed. Check their dates and file tags before retrying.';
+            } finally {
+                this.saving = false;
+                window.earliestDateWriting = false;
+                if (!this._cleanUpCalled) {
+                    this.albumBox.checked = false;
+                    this.updateButtons();
+                }
+            }
+        }
+
+        cleanUp() {
+            this.context = null;
+            this.selection = null;
+            this.observer.disconnect();
+            super.cleanUp();
+        }
+    }
+    registerClass(EarliestDatePanel);
+})();
