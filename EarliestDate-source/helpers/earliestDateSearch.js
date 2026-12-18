@@ -75,7 +75,7 @@
                 }
                 if (!isCurrent()) throw new Error('Search cancelled');
                 const headers = newStringList();
-                headers.add('User-Agent: EarliestDate-MM2024/0.1.0 (nickelarcade; https://www.mediamonkey.com/forum/)');
+                headers.add('User-Agent: EarliestDate-MM2024/1.0.0 (https://github.com/nickelarcade/EarliestDate)');
                 headers.add('Accept: application/json');
                 nextRequestAt = Date.now() + 1100;
                 try {
